@@ -1,4 +1,5 @@
 import { base_path } from "."
+import { ObjType } from "~/types"
 
 export const standardizePath = (path: string, noRootSlash?: boolean) => {
   if (path.endsWith("/")) {
@@ -62,6 +63,35 @@ export const ext = (path: string): string => {
 
 export const baseName = (fullName: string) => {
   return fullName.split(".").slice(0, -1).join(".")
+}
+
+/**
+ * 查找视频文件的同名图片文件
+ * @param videoName 视频文件名
+ * @param allObjs 当前目录下的所有文件对象
+ * @returns 同名图片的缩略图URL，如果不存在则返回null
+ */
+export const findThumbnailForVideo = (
+  videoName: string,
+  allObjs: Array<{ name: string; type: ObjType; thumb: string }>,
+): string | null => {
+  const videoBaseName = baseName(videoName)
+  const imageExtensions = ["jpg", "jpeg", "png", "webp", "gif", "bmp"]
+  
+  for (const obj of allObjs) {
+    // 检查是否是图片文件
+    if (obj.type === ObjType.IMAGE) {
+      const objBaseName = baseName(obj.name)
+      const objExt = ext(obj.name).toLowerCase()
+      
+      // 检查是否是同名图片
+      if (objBaseName === videoBaseName && imageExtensions.includes(objExt)) {
+        return obj.thumb
+      }
+    }
+  }
+  
+  return null
 }
 
 export function createMatcher(path: string) {

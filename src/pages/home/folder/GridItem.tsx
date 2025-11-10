@@ -1,12 +1,12 @@
 import { Center, VStack, Icon, Text } from "@hope-ui/solid"
 import { Motion } from "solid-motionone"
 import { useContextMenu } from "solid-contextmenu"
-import { batch, Show } from "solid-js"
+import { batch, Show, createMemo } from "solid-js"
 import { CenterLoading, LinkWithPush, ImageWithError } from "~/components"
 import { usePath, useRouter, useUtil } from "~/hooks"
-import { checkboxOpen, getMainColor, local, selectIndex } from "~/store"
+import { checkboxOpen, getMainColor, local, selectIndex, objStore } from "~/store"
 import { ObjType, StoreObj } from "~/types"
-import { bus, hoverColor } from "~/utils"
+import { bus, hoverColor, findThumbnailForVideo } from "~/utils"
 import { getIconByObj } from "~/utils/icon"
 import { ItemCheckbox, useSelectWithMouse } from "./helper"
 
@@ -16,9 +16,28 @@ export const GridItem = (props: { obj: StoreObj; index: number }) => {
     return null
   }
   const { setPathAs } = usePath()
+  
+  // 如果是视频文件，尝试查找同名图片作为缩略图
+  const videoThumbnail = createMemo(() => {
+    if (props.obj.type === ObjType.VIDEO) {
+      const thumbnail = findThumbnailForVideo(props.obj.name, objStore.objs)
+      // 优先使用同名图片，如果没有则使用原有的 thumb
+      return thumbnail || props.obj.thumb || null
+    }
+    return props.obj.thumb || null
+  })
+  
+  // 文件夹使用不同颜色的图标
+  const iconColor = createMemo(() => {
+    if (props.obj.is_dir) {
+      return "$warning6" // 使用警告色（通常是黄色/橙色）来区分文件夹
+    }
+    return getMainColor()
+  })
+  
   const objIcon = (
     <Icon
-      color={getMainColor()}
+      color={iconColor()}
       boxSize={`${parseInt(local["grid_item_size"]) - 30}px`}
       as={getIconByObj(props.obj)}
     />
@@ -115,7 +134,7 @@ export const GridItem = (props: { obj: StoreObj; index: number }) => {
               }}
             />
           </Show>
-          <Show when={props.obj.thumb} fallback={objIcon}>
+          <Show when={videoThumbnail()} fallback={objIcon}>
             <ImageWithError
               maxH="$full"
               maxW="$full"
@@ -123,7 +142,7 @@ export const GridItem = (props: { obj: StoreObj; index: number }) => {
               shadow="$md"
               fallback={<CenterLoading size="lg" />}
               fallbackErr={objIcon}
-              src={props.obj.thumb}
+              src={videoThumbnail() || ""}
               loading="lazy"
             />
           </Show>

@@ -41,7 +41,15 @@ const [objStore, setObjStore] = createStore<
 const setObjs = (objs: Obj[]) => {
   lastChecked.start = -1
   lastChecked.end = -1
-  setObjStore("objs", objs)
+  // 默认按名称排序，文件夹优先
+  const sortedObjs = [...objs].sort((a, b) => {
+    // 文件夹优先排序
+    if (a.is_dir !== b.is_dir) {
+      return a.is_dir ? -1 : 1
+    }
+    return naturalSort(a.name, b.name)
+  })
+  setObjStore("objs", sortedObjs)
   setObjStore("obj", "is_dir", true)
 }
 
@@ -90,6 +98,10 @@ export const sortObjs = (orderBy: OrderBy, reverse?: boolean) => {
     "objs",
     produce((objs) =>
       objs.sort((a, b) => {
+        // 文件夹优先排序
+        if (a.is_dir !== b.is_dir) {
+          return a.is_dir ? -1 : 1
+        }
         return (reverse ? -1 : 1) * naturalSort(a[orderBy], b[orderBy])
       }),
     ),
@@ -99,7 +111,17 @@ export const sortObjs = (orderBy: OrderBy, reverse?: boolean) => {
 export const appendObjs = (objs: Obj[]) => {
   setObjStore(
     "objs",
-    produce((prev) => prev.push(...objs)),
+    produce((prev) => {
+      prev.push(...objs)
+      // 追加后重新排序，保持文件夹优先
+      prev.sort((a, b) => {
+        // 文件夹优先排序
+        if (a.is_dir !== b.is_dir) {
+          return a.is_dir ? -1 : 1
+        }
+        return naturalSort(a.name, b.name)
+      })
+    }),
   )
 }
 

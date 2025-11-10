@@ -8,7 +8,7 @@ import {
 } from "@hope-ui/solid"
 import { Motion } from "solid-motionone"
 import { useContextMenu } from "solid-contextmenu"
-import { batch, Show } from "solid-js"
+import { batch, Show, createMemo } from "solid-js"
 import { LinkWithPush } from "~/components"
 import { usePath, useRouter, useUtil } from "~/hooks"
 import {
@@ -18,6 +18,7 @@ import {
   local,
   OrderBy,
   selectIndex,
+  objStore,
 } from "~/store"
 import { MountDetails, ObjType, StoreObj } from "~/types"
 import {
@@ -29,6 +30,7 @@ import {
   usedPercentage,
   toReadableUsage,
   nearlyFull,
+  findThumbnailForVideo,
 } from "~/utils"
 import { getIconByObj } from "~/utils/icon"
 import { ItemCheckbox, useSelectWithMouse } from "./helper"
@@ -56,6 +58,24 @@ export const ListItem = (props: { obj: StoreObj; index: number }) => {
   const { openWithDoubleClick, toggleWithClick, restoreSelectionCache } =
     useSelectWithMouse()
   const filenameStyle = () => local["list_item_filename_overflow"]
+  
+  // 如果是视频文件，尝试查找同名图片作为缩略图
+  const videoThumbnail = createMemo(() => {
+    if (props.obj.type === ObjType.VIDEO) {
+      const thumbnail = findThumbnailForVideo(props.obj.name, objStore.objs)
+      // 优先使用同名图片，如果没有则使用原有的 thumb
+      return thumbnail || props.obj.thumb || null
+    }
+    return props.obj.thumb || null
+  })
+  
+  // 文件夹使用不同颜色的图标
+  const iconColor = createMemo(() => {
+    if (props.obj.is_dir) {
+      return "$warning6" // 使用警告色（通常是黄色/橙色）来区分文件夹
+    }
+    return getMainColor()
+  })
   return (
     <Motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -129,7 +149,7 @@ export const ListItem = (props: { obj: StoreObj; index: number }) => {
           <Icon
             class="icon"
             boxSize="$6"
-            color={getMainColor()}
+            color={iconColor()}
             as={getIconByObj(props.obj)}
             mr="$1"
             cursor={props.obj.type !== ObjType.IMAGE ? "inherit" : "pointer"}
